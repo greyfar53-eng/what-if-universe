@@ -87,15 +87,15 @@ def validate_script(data, old_titles=()):
     scenes = data.get('scenes', [])
     if not isinstance(scenes, list) or len(scenes) != 6:
         raise ValueError('Exactly six scenes required')
-    for scene in scenes:
+    for scene_index, scene in enumerate(scenes):
         if not isinstance(scene, dict):
             raise ValueError('Scene must be an object')
         lines = scene.get('lines', [])
         if not isinstance(lines, list) or len(lines) != 2:
             raise ValueError('Each scene needs two spoken lines')
-        for line in lines:
+        for line_index, line in enumerate(lines):
             if not isinstance(line, str) or not 8 <= len(line.split()) <= 14 or len(line) > 100:
-                raise ValueError('Each line needs 8–14 words and at most 100 characters')
+                raise ValueError(f'Scene {scene_index + 1}, line {line_index + 1}: {line!r} needs 8–14 words and at most 100 characters')
             if any(c in line for c in '\n\r{}\\<>'):
                 raise ValueError('Unsupported caption characters')
         if not isinstance(scene.get('visual'), str) or not 20 <= len(scene['visual']) <= 1000:
@@ -146,8 +146,11 @@ Start scene one with the what-if hook. Make scene six a memorable payoff and que
         try:
             return validate_script(parse_script_response(raw), previous)
         except (ValueError, KeyError, TypeError) as e:
-            error = '\nFix this validation error from the previous attempt: ' + str(e)
-    raise RuntimeError('Script validation failed three times; stopping before image generation/upload.')
+            print(f'Script validation: {e}', flush=True)
+            error = ('\nRevise this previous draft, preserving valid lines: ' + json.dumps(raw)[:16000]
+                     + '\nFix this validation error: ' + str(e)
+                     + '\nCount the words in EVERY line before returning the complete corrected JSON.')
+    raise RuntimeError('Script validation failed three times: ' + error[-500:])
 
 
 class Ledger:
