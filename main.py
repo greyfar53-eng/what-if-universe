@@ -58,7 +58,12 @@ def cf(model, payload, binary=False):
                 time.sleep(5 * (attempt + 1))
                 continue
         if not r.ok:
-            raise RuntimeError(f'Cloudflare HTTP {r.status_code} for {model}; check quota, token and model availability.')
+            try:
+                detail = json.dumps(r.json().get('errors', []))[:800]
+            except (ValueError, AttributeError):
+                detail = 'Non-JSON error response'
+            detail = detail.replace(require('CF_API_TOKEN'), '[redacted]')
+            raise RuntimeError(f'Cloudflare HTTP {r.status_code} for {model}: {detail}')
         if binary and 'json' not in r.headers.get('Content-Type', ''):
             return r.content
         body = r.json()
@@ -189,6 +194,7 @@ def assemble(script, fixture=False, width=1080):
     captions = []
     events = []
     for i, scene in enumerate(script['scenes']):
+        print(f'Generating scene {i + 1}/6', flush=True)
         picture = OUT / f'scene-{i}.jpg'
         if fixture:
             from PIL import Image, ImageDraw
@@ -204,6 +210,7 @@ def assemble(script, fixture=False, width=1080):
             if fixture:
                 run('ffmpeg', '-v', 'error', '-y', '-f', 'lavfi', '-i', 'sine=frequency=300:duration=4.5', raw)
             else:
+                print(f'Generating narration segment {n + 1}/12', flush=True)
                 raw.write_bytes(cf(TTS, {'text': line, 'speaker': 'luna', 'encoding': 'mp3'}, binary=True))
             duration = float(probe(raw)['format']['duration'])
             ratio = max(0.65, duration / 4.85)
