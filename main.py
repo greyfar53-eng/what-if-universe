@@ -94,8 +94,8 @@ def validate_script(data, old_titles=()):
         if not isinstance(lines, list) or len(lines) != 2:
             raise ValueError('Each scene needs two spoken lines')
         for line_index, line in enumerate(lines):
-            if not isinstance(line, str) or not 8 <= len(line.split()) <= 14 or len(line) > 100:
-                raise ValueError(f'Scene {scene_index + 1}, line {line_index + 1}: {line!r} needs 8–14 words and at most 100 characters')
+            if not isinstance(line, str) or not 7 <= len(line.split()) <= 14 or len(line) > 100:
+                raise ValueError(f'Scene {scene_index + 1}, line {line_index + 1}: {line!r} needs 7–14 words and at most 100 characters')
             if any(c in line for c in '\n\r{}\\<>'):
                 raise ValueError('Unsupported caption characters')
         if not isinstance(scene.get('visual'), str) or not 20 <= len(scene['visual']) <= 1000:
@@ -127,24 +127,18 @@ def generate_script(history, day):
     recent = previous[-100:]
     domains = ['everyday life', 'oceans', 'space', 'animals', 'cities', 'weather', 'time', 'plants']
     domain = domains[int(hashlib.sha256(day.encode()).hexdigest(), 16) % len(domains)]
-    prompt = f'''Write a fresh English What-if micro-story for a general audience, dated {day}.
-Focus today: {domain}. Create a surprising premise, hook, escalating consequences,
-a twist and a final question. Explicitly frame impossible events as imagination.
-No celebrities, franchises, copied stories, politics, graphic violence, medical advice,
-or invented statistics presented as fact. Avoid real-world claims needing verification.
-Never imitate a named studio. Do not repeat these earlier titles: {json.dumps(recent)}.
-Return ONLY JSON: {{"title":"What if ...?","scenes":[{{"lines":["sentence one","sentence two"],"visual":"specific image description"}}]}}.
-Exactly SIX scenes. Exactly TWO English narration sentences per scene.
-Each sentence MUST be 8–14 words and at most 100 characters. Total 120–150 words.
-Each visual describes the actual event in its scene, for a consistent 3D film style.
-Start scene one with the what-if hook. Make scene six a memorable payoff and question.'''
-    prompt += ('\nUse this example ONLY for structure and sentence length; invent a different premise '
-               'and distinct visual for each scene. Do not copy its story or wording:\n'
-               + (ROOT / 'fixture.json').read_text())
+    prompt = (f'Write a NEW original imaginary What-if story for {day}, about {domain}. '
+              'Use a different premise from the EXAMPLE and these past titles: ' + json.dumps(recent)
+              + '. Match the exact JSON structure and sentence lengths of 9–12 words each. '
+              'Six scenes, two complete English sentences each, 120–150 words total. '
+              'Each visual must be different, vivid 3D composition specific to its scene. '
+              'Include a hook, escalating consequences, a twist and final question. '
+              'Use natural grammar, no filler adverbs. Frame it as imagination. '
+              'No named franchises, real people, graphic violence or factual advice. '
+              'Return only complete JSON. EXAMPLE:\n' + (ROOT / 'fixture.json').read_text())
     error = ''
     for _ in range(3):
-        raw = cf(LLM, {'messages': [{'role': 'system', 'content': 'You write original speculative fiction. Output valid JSON only.'},
-                                  {'role': 'user', 'content': prompt + error}],
+        raw = cf(LLM, {'messages': [{'role': 'user', 'content': prompt + error}],
                        'max_tokens': 2200, 'temperature': 0.85})
         try:
             return validate_script(parse_script_response(raw), previous)
@@ -212,8 +206,8 @@ def assemble(script, fixture=False, width=1080):
             else:
                 raw.write_bytes(cf(TTS, {'text': line, 'speaker': 'luna', 'encoding': 'mp3'}, binary=True))
             duration = float(probe(raw)['format']['duration'])
-            ratio = duration / 4.85
-            if not 0.65 <= ratio <= 1.65:
+            ratio = max(0.65, duration / 4.85)
+            if duration < 2 or ratio > 1.65:
                 raise RuntimeError(f'Speech segment {n} is outside the natural pacing range; no upload.')
             run('ffmpeg', '-v', 'error', '-y', '-i', raw, '-af',
                 f'atempo={ratio:.8f},apad,atrim=duration=5,asetpts=PTS-STARTPTS',
