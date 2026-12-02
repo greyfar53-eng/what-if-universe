@@ -103,6 +103,25 @@ def validate_script(data, old_titles=()):
     return data
 
 
+def parse_script_response(raw):
+    for _ in range(5):
+        if isinstance(raw, str):
+            raw = re.sub(r'^```(?:json)?\s*|\s*```$', '', raw.strip())
+            raw = json.loads(raw)
+        elif isinstance(raw, dict):
+            if 'title' in raw and 'scenes' in raw:
+                return raw
+            if 'response' in raw:
+                raw = raw['response']
+            elif raw.get('choices'):
+                raw = raw['choices'][0]['message']['content']
+            else:
+                raise ValueError('AI response has no script content')
+        else:
+            raise ValueError('Unsupported AI response format')
+    raise ValueError('AI response nesting too deep')
+
+
 def generate_script(history, day):
     previous = [v['title'] for v in history.values() if 'title' in v]
     recent = previous[-100:]
@@ -123,10 +142,9 @@ Start scene one with the what-if hook. Make scene six a memorable payoff and que
     for _ in range(3):
         raw = cf(LLM, {'messages': [{'role': 'system', 'content': 'You write original speculative fiction. Output valid JSON only.'},
                                   {'role': 'user', 'content': prompt + error}],
-                       'max_tokens': 2200, 'temperature': 0.85})['response']
+                       'max_tokens': 2200, 'temperature': 0.85})
         try:
-            raw = re.sub(r'^```(?:json)?\s*|\s*```$', '', raw.strip())
-            return validate_script(json.loads(raw), previous)
+            return validate_script(parse_script_response(raw), previous)
         except (ValueError, KeyError, TypeError) as e:
             error = '\nFix this validation error from the previous attempt: ' + str(e)
     raise RuntimeError('Script validation failed three times; stopping before image generation/upload.')

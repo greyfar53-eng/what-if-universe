@@ -10,6 +10,13 @@ class PipelineTests(unittest.TestCase):
     def setUp(self):
         self.script = json.loads(Path('fixture.json').read_text())
 
+    def test_model_response_formats(self):
+        variants = [self.script, json.dumps(self.script), {'response': self.script},
+                    {'response': json.dumps(self.script)},
+                    {'choices': [{'message': {'content': json.dumps(self.script)}}]}]
+        for value in variants:
+            self.assertEqual(main.parse_script_response(value), self.script)
+
     def test_duplicate_title_rejected(self):
         with self.assertRaisesRegex(ValueError, 'Repeated'):
             main.validate_script(self.script, [self.script['title'].upper()])
