@@ -1,0 +1,18 @@
+{
+  "unit_tests": 5,
+  "result": "passed",
+  "offline_render": {
+    "duration": "60.000000",
+    "width": 1080,
+    "height": 1920,
+    "captions": 12
+  },
+  "visual_check": "caption frame inspected; caption sizing corrected",
+  "not_tested": [
+    "live Cloudflare inference",
+    "YouTube upload",
+    "Windows PowerShell installation",
+    "Google account consent"
+  ],
+  "fixture_notice": "Offline render used geometric images and test tones, not AI media."
+}
