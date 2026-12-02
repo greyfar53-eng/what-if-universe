@@ -2,7 +2,7 @@
 
 An original English What-if Shorts pipeline: one 60-second vertical video per day, six AI illustrations in a 3D animation style, camera motion, AI narration, synchronized sentence captions, FFmpeg assembly and automatic YouTube upload.
 
-**Status:** Deployed to greyfar53-eng/what-if-universe with Cloudflare credentials stored in GitHub Actions secrets. Six unit tests pass; offline assembly produced a 60.000-second 1080 × 1920 video. Live generation is being validated. YouTube credentials are not connected, no video has been uploaded, and daily publishing remains disabled.
+**Status (2 December 2026):** Live and enabled. The complete pipeline generated and uploaded [the first Short](https://www.youtube.com/shorts/q33Xy-gNB2Q). [Run 8 passed](https://github.com/greyfar53-eng/what-if-universe/actions/runs/46919541336) in 3m 33s. `ENABLE_DAILY=true` is saved. Scheduled generation starts at approximately **7:17 PM Singapore time daily**, with the next scheduled run on 3 December 2026. Your Windows computer can be switched off. Credentials are encrypted in GitHub Actions secrets; Google uses Personal mode. Six unit tests and offline assembly checks also passed.
 
 **Visual scope:** These are AI-generated 3D-style still images animated with camera movement. This is not rigged character animation or generative image-to-video. Character consistency across scenes is not guaranteed. The model writes fresh scripts and checks earlier titles; global originality and factual accuracy cannot be guaranteed. Stories are explicitly speculative fiction.
 
@@ -21,16 +21,14 @@ The selected models are Llama 3.3 70B, FLUX.1 schnell and Deepgram Aura 2 Englis
 ### Google: permission to upload to your YouTube channel
 
 1. Make sure your intended YouTube channel exists at https://www.youtube.com/ .
-2. Go to https://console.cloud.google.com/ and create a project named **What If Universe**.
-3. Open **APIs & Services → Library**, search **YouTube Data API v3**, and enable it.
-4. Open **Google Auth Platform** (older interface: OAuth consent screen). Fill in the app name, your support email and developer contact email. Choose **External** for a personal Google account.
-5. Under **Audience**, add your own Google account as a test user if the project is in Testing.
-6. Under **Data Access**, add `https://www.googleapis.com/auth/youtube.upload` if the interface requests scopes.
-7. For continuous use, change the app publishing status to **In production** before authorizing. Testing-mode refresh tokens for this scope expire after seven days. Personal-use/unverified-app warnings may still appear; proceed only for the app you just created. If Google requires verification or restricts your account, follow its process; this code cannot bypass it.
-8. Under **Clients → Create client**, choose **Desktop app**, name it **Windows Shorts Setup**, and download the JSON credentials file to your Downloads folder.
-9. Keep that JSON private. Do not upload it to GitHub or send it in chat.
+2. For an app used only by the Google account that creates it, open https://console.cloud.google.com/auth/overview/personal and create a **Personal mode** project. Personal mode does not have the Testing-mode seven-day token expiry. Existing External projects cannot be converted to Personal mode.
+3. Enable **YouTube Data API v3** in that project. No paid billing plan is needed for this setup.
+4. For the Windows helper below, create a **Desktop app** OAuth client and download its JSON. Keep it private; never commit it to the repository.
+5. Authorize the same Google account that created the Personal mode project. Make sure its YouTube channel already exists.
 
-The setup helper opens a local loopback callback in your browser and obtains a refresh token using Google's installed-app OAuth flow. Select the correct channel during consent, especially if you manage several channels. No OAuth Playground or third-party token generator is needed.
+For this deployed repository, authorization was completed in the browser using a **Web application** client with the exact redirect URI `https://developers.google.com/oauthplayground`. In Google's OAuth Playground, enable **Use your own OAuth credentials**, choose Offline access, request only `https://www.googleapis.com/auth/youtube.upload`, and exchange the authorization code for tokens. Store the client ID, client secret and refresh token only in GitHub Actions secrets. Do not pass a Web client JSON to the Desktop-only Windows helper.
+
+The active project is `inlaid-subset-516515-p3` (Personal mode). The channel is [What If Universe](https://www.youtube.com/@WhatIfUniverseDaily53). The earlier External/Testing project is not used by the active workflow credentials. Personal mode avoids the seven-day testing limit, but revoked permissions and account changes can still invalidate credentials.
 
 ## 2. Run the Windows installer
 
@@ -100,9 +98,9 @@ Five repository **Secrets** are required:
 | --- | --- |
 | CF_ACCOUNT_ID | Cloudflare account dashboard |
 | CF_API_TOKEN | Cloudflare Workers AI token |
-| YT_CLIENT_ID | `installed.client_id` from your Google JSON |
-| YT_CLIENT_SECRET | `installed.client_secret` from your Google JSON |
-| YT_REFRESH_TOKEN | Google authorization through the local helper |
+| YT_CLIENT_ID | Client ID from the active Google OAuth client |
+| YT_CLIENT_SECRET | Client secret from that same OAuth client |
+| YT_REFRESH_TOKEN | Google authorization using that same OAuth client |
 
 To repeat Google authorization and save only its credentials to an existing repository, run this from the extracted folder (replace YOURNAME/REPO):
 
@@ -119,7 +117,7 @@ Then run a **preview** from Actions. When it succeeds, set `ENABLE_DAILY=true` a
 - **Cloudflare 401/403:** verify Account ID and the token's Workers AI permissions. Accept model terms if required.
 - **Cloudflare 429/quota:** wait for reset; avoid repeated previews. Never enable paid billing just to work around a failed run.
 - **Model unavailable:** check SOURCES.md and update the model constant to an available compatible model. No free service can guarantee that a model stays available forever.
-- **Google invalid_grant:** reauthorize using `authorize_existing.py`; verify the OAuth app is In production. Revoked access and account policy changes can invalidate refresh tokens even in production.
+- **Google invalid_grant:** reauthorize using `authorize_existing.py`; use the same active OAuth client and account. Personal mode has no seven-day Testing expiry, but revoked access and account policy changes can invalidate refresh tokens. The deployed Web client uses the browser OAuth flow described above.
 - **Upload limit or account restriction:** resolve it in YouTube Studio/Google. The code does not bypass account limits.
 - **state.json says upload_pending:** check YouTube Studio for the matching episode title/date and the run's `receipt.json`. If uploaded, edit that date's entry to `"status": "uploaded"` and add `"video_id": "..."`. Only if you confirm no upload exists, remove that date's entry, then rerun. This avoids duplicate uploads after a timeout. Future dates are not blocked by an old pending entry.
 - **GitHub 403 saving state:** allow Actions contents-write permissions and check branch protection. A blocked pre-upload write prevents the upload.
@@ -141,4 +139,4 @@ A local video test also needs FFmpeg and a compatible font installed; cloud depl
 .\.venv\Scripts\python.exe main.py --fixture --width 360
 ```
 
-Cloudflare text inference has been tested live. Google Cloud Console returned a 403 in the setup browser, so Google consent and channel uploading are still untested. The Windows installer has not been run on the user’s PC. Free-tier limits, service availability and YouTube monetization eligibility are not guaranteed. AI scripting is not a substitute for factual review if you change this fictional niche into science education or news.
+Cloudflare text inference has been tested live. Google authorization has been completed with an owner-only Personal mode client. Live generation and assembly have passed; see the status above for the upload test result. The Windows installer has not been run on the user’s PC. Free-tier limits, service availability and YouTube monetization eligibility are not guaranteed. AI scripting is not a substitute for factual review if you change this fictional niche into science education or news.
