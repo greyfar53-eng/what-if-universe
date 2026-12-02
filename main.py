@@ -19,8 +19,8 @@ OUT = ROOT / 'output'
 LLM = '@cf/meta/llama-3.3-70b-instruct-fp8-fast'
 IMAGE = '@cf/black-forest-labs/flux-1-schnell'
 TTS = '@cf/deepgram/aura-2-en'
-STYLE = ('Original stylized 3D animated film still, sculpted rounded geometry, '
-         'cinematic teal and amber light, rich materials, dramatic depth, '
+STYLE = ('Original cinematic 2D anime film still, crisp hand-drawn line art, expressive characters, '
+         'cel shading, painted backgrounds, vivid colors, cinematic lighting, dramatic perspective, '
          'vertical composition, main subject in central 50 percent, '
          'no text, no logos, no watermark. ')
 
@@ -136,7 +136,7 @@ def generate_script(history, day):
               'Use a different premise from the EXAMPLE and these past titles: ' + json.dumps(recent)
               + '. Match the exact JSON structure and sentence lengths of 9–12 words each. '
               'Six scenes, two complete English sentences each, 120–150 words total. '
-              'Each visual must be different, vivid 3D composition specific to its scene. '
+              'Each visual must be different, vivid anime composition specific to its scene. '
               'Include a hook, escalating consequences, a twist and final question. '
               'Use natural grammar, no filler adverbs. Frame it as imagination. '
               'No named franchises, real people, graphic violence or factual advice. '
@@ -211,7 +211,7 @@ def assemble(script, fixture=False, width=1080):
                 run('ffmpeg', '-v', 'error', '-y', '-f', 'lavfi', '-i', 'sine=frequency=300:duration=4.5', raw)
             else:
                 print(f'Generating narration segment {n + 1}/12', flush=True)
-                raw.write_bytes(cf(TTS, {'text': line, 'speaker': 'luna', 'encoding': 'mp3'}, binary=True))
+                raw.write_bytes(cf(TTS, {'text': line, 'speaker': 'apollo', 'encoding': 'mp3'}, binary=True))
             duration = float(probe(raw)['format']['duration'])
             ratio = max(0.65, duration / 4.85)
             if duration < 2 or ratio > 1.65:
@@ -291,7 +291,7 @@ def upload(client, video, script, day, privacy):
                          'description': 'An original imagined what-if story. Speculative fiction, not a factual prediction.\n'
                                         'AI-generated illustrations and narration; animated camera movement.\n'
                                         f'Episode: {day}\n#WhatIf #Shorts #Animation',
-                         'tags': ['what if', 'speculative fiction', '3D style', 'shorts']},
+                         'tags': ['what if', 'speculative fiction', 'anime style', 'shorts']},
             'status': {'privacyStatus': privacy, 'selfDeclaredMadeForKids': False,
                        'containsSyntheticMedia': True}}
     req = client.videos().insert(part='snippet,status', body=body,
