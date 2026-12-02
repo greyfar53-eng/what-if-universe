@@ -138,6 +138,9 @@ Exactly SIX scenes. Exactly TWO English narration sentences per scene.
 Each sentence MUST be 8–14 words and at most 100 characters. Total 120–150 words.
 Each visual describes the actual event in its scene, for a consistent 3D film style.
 Start scene one with the what-if hook. Make scene six a memorable payoff and question.'''
+    prompt += ('\nUse this example ONLY for structure and sentence length; invent a different premise '
+               'and distinct visual for each scene. Do not copy its story or wording:\n'
+               + (ROOT / 'fixture.json').read_text())
     error = ''
     for _ in range(3):
         raw = cf(LLM, {'messages': [{'role': 'system', 'content': 'You write original speculative fiction. Output valid JSON only.'},

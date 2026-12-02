@@ -2,7 +2,7 @@
 
 An original English What-if Shorts pipeline: one 60-second vertical video per day, six AI illustrations in a 3D animation style, camera motion, AI narration, synchronized sentence captions, FFmpeg assembly and automatic YouTube upload.
 
-**Status:** Code built; five unit tests passed, and offline assembly produced a 60.000-second 1080 × 1920 video with audio and captions. Your accounts have not been connected, and nothing has been deployed or uploaded by this chat. The Windows installer does the deployment after you sign in and supply your own credentials.
+**Status:** Deployed to greyfar53-eng/what-if-universe with Cloudflare credentials stored in GitHub Actions secrets. Six unit tests pass; offline assembly produced a 60.000-second 1080 × 1920 video. Live generation is being validated. YouTube credentials are not connected, no video has been uploaded, and daily publishing remains disabled.
 
 **Visual scope:** These are AI-generated 3D-style still images animated with camera movement. This is not rigged character animation or generative image-to-video. Character consistency across scenes is not guaranteed. The model writes fresh scripts and checks earlier titles; global originality and factual accuracy cannot be guaranteed. Stories are explicitly speculative fiction.
 
@@ -12,7 +12,7 @@ An original English What-if Shorts pipeline: one 60-second vertical video per da
 
 1. Sign in at https://dash.cloudflare.com/ and use the Workers Free plan. No domain is needed.
 2. Find your **Account ID** in the account dashboard / Workers & Pages overview. This is not a Zone ID.
-3. Open your profile → API Tokens → Create Token. Use the **Workers AI** token template if available, or create a custom token with **Account → Workers AI → Edit**, scoped to your account.
+3. Open your profile → API Tokens → Create Token. Use the **Workers AI** token template if available, or create a custom token with **Account → Workers AI → Read** (inference permission), scoped to your account.
 4. Copy the token somewhere private temporarily. The installer asks for it with hidden input. It does not need DNS, billing or zone permissions.
 5. If Cloudflare prompts you to accept model terms, do that in the Workers AI dashboard. Do not upgrade to a paid plan for this project.
 
@@ -141,4 +141,4 @@ A local video test also needs FFmpeg and a compatible font installed; cloud depl
 .\.venv\Scripts\python.exe main.py --fixture --width 360
 ```
 
-The chat environment did not have your account credentials. Live Cloudflare calls, Google consent, Windows installation and channel uploading were not tested here. The installer performs the cloud preview after credentials are supplied. Free-tier limits, service availability and YouTube monetization eligibility are not guaranteed. AI scripting is not a substitute for factual review if you change this fictional niche into science education or news.
+Cloudflare text inference has been tested live. Google Cloud Console returned a 403 in the setup browser, so Google consent and channel uploading are still untested. The Windows installer has not been run on the user’s PC. Free-tier limits, service availability and YouTube monetization eligibility are not guaranteed. AI scripting is not a substitute for factual review if you change this fictional niche into science education or news.
