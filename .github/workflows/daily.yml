@@ -1,0 +1,59 @@
+name: Daily What If Short
+on:
+  schedule:
+    - cron: '17 11 * * *'
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: Preview makes a downloadable video; publish uploads to YouTube
+        type: choice
+        options: [preview, publish]
+        default: preview
+permissions:
+  contents: write
+concurrency:
+  group: what-if-daily
+  cancel-in-progress: false
+jobs:
+  create:
+    if: github.event_name == 'workflow_dispatch' || vars.ENABLE_DAILY == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.repository.default_branch }}
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install dependencies
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y ffmpeg fonts-dejavu-core
+          python -m pip install -r requirements.txt
+      - name: Generate and optionally publish
+        env:
+          CF_ACCOUNT_ID: ${{ secrets.CF_ACCOUNT_ID }}
+          CF_API_TOKEN: ${{ secrets.CF_API_TOKEN }}
+          YT_CLIENT_ID: ${{ secrets.YT_CLIENT_ID }}
+          YT_CLIENT_SECRET: ${{ secrets.YT_CLIENT_SECRET }}
+          YT_REFRESH_TOKEN: ${{ secrets.YT_REFRESH_TOKEN }}
+          YT_PRIVACY: ${{ vars.YT_PRIVACY || 'public' }}
+          GITHUB_TOKEN: ${{ github.token }}
+          STATE_BRANCH: ${{ github.event.repository.default_branch }}
+          MODE: ${{ inputs.mode || 'publish' }}
+        run: python main.py --mode "$MODE"
+      - name: Save preview and diagnostics for one day
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: short-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            output/short.mp4
+            output/captions.srt
+            output/captions.ass
+            output/script.json
+            output/validation.json
+            output/receipt.json
+          retention-days: 1
+          if-no-files-found: ignore
